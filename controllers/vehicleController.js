@@ -133,4 +133,46 @@ const deleteVehicle = async (req, res) => {
     }
 };
 
-export { listVehicles, getVehiclesByStatus, createVehicle, updateVehicle, updateVehicleStatus, deleteVehicle, getVehicleById };
+const reserveVehicle = async (req, res) => {
+    const { vehicle_id, reservation_date } = req.body;
+    const driver_id = req.user.id;
+
+    if (!vehicle_id || !reservation_date) {
+        return res.status(400).json({ success: false, error: 'Vehicle ID and reservation date are required' });
+    }
+
+    try {
+        const [result] = await pool.query(
+            'INSERT INTO vehicle_reservations (vehicle_id, driver_id, reservation_date) VALUES (?, ?, ?)',
+            [vehicle_id, driver_id, reservation_date]
+        );
+        res.status(201).json({ success: true, data: { id: result.insertId }, message: 'Vehicle reserved successfully' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+    }
+};
+
+const cancelVehicleReservation = async (req, res) => {
+    const { reservationId } = req.params;
+    const driver_id = req.user.id;
+
+    try {
+        const [result] = await pool.query(
+            'UPDATE vehicle_reservations SET status = ? WHERE id = ? AND driver_id = ?',
+            ['Cancelled', reservationId, driver_id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, error: 'Reservation not found or you do not have permission to cancel it' });
+        }
+
+        res.json({ success: true, message: 'Vehicle reservation cancelled successfully' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+    }
+};
+
+
+export { listVehicles, getVehiclesByStatus, createVehicle, updateVehicle, updateVehicleStatus, deleteVehicle, getVehicleById, reserveVehicle, cancelVehicleReservation };

@@ -12,6 +12,7 @@ import bookingRoutes from './routes/bookingRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import serviceRoutes from './routes/serviceRoutes.js';
 import tripTypeRoutes from './routes/tripTypeRoutes.js';
+import locationRoutes from './routes/locationRoutes.js';
 
 dotenv.config();
 
@@ -33,6 +34,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/services', serviceRoutes);
 app.use('/api/trip-types', tripTypeRoutes);
+app.use('/api/locations', locationRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -173,4 +173,52 @@ const changePassword = (req, res) => {
 };
 
 
-export { register, login, getProfile, updateProfile, logout, verifyEmail, changePassword };
+const verifyOtp = async (req, res) => {
+  const { email, otp } = req.body;
+
+  if (!email || !otp) {
+    return res.status(400).json({
+      success: false,
+      error: 'Email and OTP are required',
+      statusCode: 400
+    });
+  }
+
+  // TODO: Replace with a real OTP validation logic
+  const HARDCODED_OTP = "123456";
+
+  try {
+    const [users] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+
+    if (users.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found',
+        statusCode: 404
+      });
+    }
+
+    if (otp === HARDCODED_OTP) {
+      // Here you might want to update the user's status to 'Active'
+      // For now, we just return a success message.
+      await pool.query('UPDATE users SET status = ? WHERE email = ?', ['Active', email]);
+      
+      res.json({
+        success: true,
+        message: 'OTP verified successfully'
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        error: 'Invalid OTP',
+        statusCode: 400
+      });
+    }
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+  }
+};
+
+
+export { register, login, getProfile, updateProfile, logout, verifyEmail, changePassword, verifyOtp };

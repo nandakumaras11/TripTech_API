@@ -184,4 +184,86 @@ const deleteTrip = async (req, res) => {
 };
 
 
-export { listTrips, getTripById, createTrip, updateTrip, updateTripStatus, addTripCost, getTripCosts, deleteTrip };
+const getTodaysTrips = async (req, res) => {
+    const driver_id = req.user.id; // Assuming the driver is logged in and their ID is in req.user        
+    const today = new Date().toISOString().slice(0, 10); // Get date in YYYY-MM-DD format
+
+    try {
+        const [trips] = await pool.query(
+            `SELECT
+                t.id, t.trip_id, t.origin_location, t.destination_location, t.scheduled_date, t.scheduled_time, t.trip_type,
+                t.status, t.passengers_count, t.distance_km, t.created_at
+            FROM trips t
+            WHERE t.driver_id = ? AND t.scheduled_date = ?`,
+            [driver_id, today]
+        );
+
+        res.json({
+            success: true,
+            data: trips,
+            message: 'Today\'s trips retrieved successfully'
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+    }
+};
+
+const getTripReviews = async (req, res) => {
+    const driver_id = req.user.id;
+    try {
+        const [reviews] = await pool.query(
+            `SELECT tr.id, tr.trip_id, tr.rating, tr.review, t.trip_id as tripName 
+            FROM trip_reviews tr
+            JOIN trips t ON t.id = tr.trip_id
+            WHERE tr.driver_id = ?`,
+            [driver_id]
+        );
+        res.json({ success: true, data: reviews });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+    }
+};
+
+const submitTripReview = async (req, res) => {
+    const { tripId } = req.params;
+    const driver_id = req.user.id;
+    const { rating, review } = req.body;
+
+    if (!rating) {
+        return res.status(400).json({ success: false, error: 'Rating is required' });
+    }
+
+    try {
+        const [result] = await pool.query(
+            'INSERT INTO trip_reviews (trip_id, driver_id, rating, review) VALUES (?, ?, ?, ?)',
+            [tripId, driver_id, rating, review]
+        );
+        res.status(201).json({ success: true, data: { id: result.insertId }, message: 'Review submitted successfully' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+    }
+};
+
+const getTripReviewDetails = async (req, res) => {
+    const { tripId } = req.params;
+    const driver_id = req.user.id;
+    try {
+        const [reviews] = await pool.query(
+            'SELECT * FROM trip_reviews WHERE trip_id = ? AND driver_id = ?',
+            [tripId, driver_id]
+        );
+        if (reviews.length === 0) {
+            return res.status(404).json({ success: false, error: 'Review not found' });
+        }
+        res.json({ success: true, data: reviews[0] });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ success: false, error: 'Server error', statusCode: 500 });
+    }
+};
+
+
+export { listTrips, getTripById, createTrip, updateTrip, updateTripStatus, addTripCost, getTripCosts, deleteTrip, getTodaysTrips, getTripReviews, submitTripReview, getTripReviewDetails };
